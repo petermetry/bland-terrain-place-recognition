@@ -1,0 +1,72 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[british]{babel}
+\usepackage{lmodern,microtype,amsmath,amssymb,graphicx,booktabs,siunitx,xcolor}
+\usepackage[margin=25mm]{geometry}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage[font=small,labelfont=bf]{caption}
+\usepackage[colorlinks,linkcolor=black,citecolor=blue!50!black,urlcolor=blue!50!black]{hyperref}
+\usepackage{xurl}
+\emergencystretch=2em
+\graphicspath{{../figures/}{figures/}}
+\setlength{\bibsep}{2pt}
+\renewcommand{\bibfont}{\small}
+\setcounter{topnumber}{3}\renewcommand{\topfraction}{.9}\renewcommand{\textfraction}{.07}\renewcommand{\floatpagefraction}{.8}
+% ---- text ----
+\title{Recognising a place from its rocks when there is little else to see}
+\author{Peter Metry}
+\date{December 2026}
+\begin{document}
+\maketitle
+
+\begin{abstract}\noindent
+A rover that drives back along its own track sees the same ground from the other side, and image-based loop closure fails. I simulated such drives over bland volcanic-looking terrain and compared three ways of recognising a place. A bag of visual words on ORB features recognises almost every revisit in the same direction and not a single one in the opposite direction. Matching the pattern of rocks in small local elevation maps recognises 76\,\% and 38\,\%, with 3 wrong matches among 554 accepted. Added to a pose graph, the rock matches reduce the median position error over a \SI{232}{m} track from \SI{4.2}{m} to \SI{1.5}{m}, against \SI{2.5}{m} with visual words.
+\end{abstract}
+
+\section{Problem}
+Wheel and visual odometry drift. A rover corrects the drift when it recognises a place it has been to before. \citet{giubilato2022} recorded a data set on Mount Etna to show how hard this is for present methods in unstructured planetary-like terrain. The SPRING Lab lecture gives a concrete example: no loop closure is found when the track is driven back in the opposite direction.
+
+Three things make it hard. The texture is much the same everywhere. A rover camera looks at the ground at a shallow angle, so a rock seen from the other side shows another face, another shadow and other neighbours behind it. And the view of a place on the way back points away from the view on the way out: the two images in Fig.~\ref{fig:ex}b and c were taken less than half a metre from each other and share no ground at all.
+
+The geometry of the ground does not have these problems. Rocks stay where they are. \citet{giubilato2020} used it on Etna: they matched local point clouds from several drives with both 3D and visual information. I look at the simplest description of such a submap: a list of rocks with their positions and heights.
+
+\section{Simulated drives}
+Each terrain is a $110\times110$~m height field with soft relief, shallow craters and rocks with diameters of 0.2 to \SI{1.4}{m} that cover about 2\,\% of the ground~\cite{golombek1997}. The surface has a weak random texture. The rover drives \SI{60}{m} out, twice around a circle of \SI{18}{m} diameter, and back on its own track (Fig.~\ref{fig:ex}a), with one stereo image per metre. The Sun moves by \SI{20}{\degree} during the drive. Depth is available to \SI{13}{m}, with an error that grows with the square of the distance. Odometry has 1.2\,\% noise in distance and a slow drift in heading.
+
+One terrain is used to train the visual vocabulary, four to set the acceptance thresholds and eight for the results.
+
+\begin{figure}[t]\centering\includegraphics[width=\linewidth]{example}
+\caption{(a) Test track. (b,\,c) Images from the same place in opposite directions. (d,\,e) Local elevation maps built on the way out and back, with the rocks found in them. (f) The rocks of both maps after alignment.}\label{fig:ex}\end{figure}
+
+\section{Three recognisers}
+\paragraph{Bag of words.} ORB features~\cite{rublee2011}, a vocabulary of 1000 words, tf-idf scores in the manner of \citet{galvez2012}, and a geometric check of the three best candidates by perspective-n-point with RANSAC on the stereo depth. The score is the number of inliers.
+
+\paragraph{Polar elevation map.} The stereo clouds of the last 15 images are merged with odometry into a local map of $25\times25$~m. The highest relief in each of 20 rings and 60 sectors gives a descriptor, and a rotation of the rover is a shift of the sectors, as in Scan Context~\cite{kim2018}. The score is the best correlation over all shifts.
+
+\paragraph{Rock constellation.} Local maxima above \SI{5.5}{cm} in the high-pass filtered map are rocks. Up to 60 are kept, each with position and height. To compare two maps, pairs of high rocks are looked up in the other map by their distance and heights. Every such match proposes a rotation and a shift, and the proposal under which most rocks coincide within \SI{30}{cm} wins. The score compares the number of coinciding rocks with the number expected by chance for that density of rocks. It therefore demands more evidence where rocks are many. The pose follows from a least-squares fit.
+
+A match counts as right if the relative pose is within \SI{1.5}{m} and \SI{8}{\degree} of the truth (\SI{3}{m} and \SI{15}{\degree} for the polar map, which gives no exact position). Each method's threshold is set 5\,\% above the best-scoring wrong match on the four validation terrains.
+
+Accepted matches enter a pose graph together with the odometry. A robust Cauchy loss limits the damage of wrong ones.
+
+\section{Results}
+\begin{figure}[t]\centering\includegraphics[width=\linewidth]{results}
+\caption{Eight test drives. (a) Revisited places that were recognised at the chosen threshold. (b) Precision against recall in the opposite direction; symbols mark the threshold. (c) Position error of the track.}\label{fig:res}\end{figure}
+
+\paragraph{Same direction.} Visual words are nearly perfect: 487 of 489 revisits. The images are taken from almost the same position, and the change of the Sun by a few degrees during the loop does not matter. The rocks give 374 of 489.
+
+\paragraph{Opposite direction.} Visual words find nothing in 472 revisits. The rocks find 177, with 3 wrong matches. The missing ones are mostly not wrong but unsure: the correct place gets the best score more often than the threshold accepts it, as the curve in Fig.~\ref{fig:res}b shows.
+
+The polar map fails in both directions at the threshold that validation demands. It compares everything in the map, including the border of what has been seen, and that border is different on the way back.
+
+\paragraph{Position error.} Odometry alone ends with a median error of \SI{4.2}{m}. Visual words close the small loop and bring it to \SI{2.5}{m}, but the way back stays uncorrected. The rock matches tie the way back to the way out and give \SI{1.5}{m}. Using both is no better (\SI{1.6}{m}), since the rocks already cover the loop.
+
+\section{Limits}
+The method needs rocks. With 2\,\% of the ground covered, half of the local maps contain 20 rocks or fewer, and one in twenty has 7 or fewer. On a smooth sand sheet the method would fail like the others. The elevation maps rely on odometry over the last \SI{15}{m}, which is good in the simulation and may be worse on slippery ground. The search compares every new map with every second old one, about one second per image in Python, and would need an index for long drives. The images are rendered, and the texture of real lava fields is richer in places, which would help the visual words in the same direction but not in the opposite one.
+
+The code and all results are at \url{https://github.com/petermetry/bland-terrain-place-recognition}.
+
+\bibliographystyle{unsrtnat}
+\bibliography{refs}
+\end{document}
