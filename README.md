@@ -45,5 +45,3 @@ python animate.py   # drive.gif; needs ffmpeg and results/cache, which run.py wr
 ## Limits
 
 Images are rendered. The method needs rocks: here 2 % of the ground is covered. The search is a plain loop over old maps and takes about a second per image.
-
-The topic is one of the open challenges listed in the SPRING Lab lecture of the course Space Robotic Systems, Sapienza University of Rome.
