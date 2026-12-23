@@ -60,6 +60,11 @@ Accepted matches enter a pose graph together with the odometry. A robust Cauchy 
 
 The polar map fails in both directions at the threshold that validation demands. It compares everything in the map, including the border of what has been seen, and that border is different on the way back.
 
+Fig.~\ref{fig:mat} compares the two kinds of evidence. In the same direction 138 of 246 similar features agree on one camera motion. Seen from the other side, 14 features look similar and none of them agree. The two elevation maps of the same place are turned by \SI{158}{\degree} against each other, and 23 rocks coincide.
+
+\begin{figure}[t]\centering\includegraphics[width=.8\linewidth]{matches}
+\caption{Matches between two visits. (a,\,b) Image features in the same and in the opposite direction; blue lines agree on one camera motion. (c) Rocks in the local elevation maps, opposite direction.}\label{fig:mat}\end{figure}
+
 \paragraph{Position error.} Odometry alone ends with a median error of \SI{4.2}{m}. Visual words close the small loop and bring it to \SI{2.5}{m}, but the way back stays uncorrected. The rock matches tie the way back to the way out and give \SI{1.5}{m}. Using both is no better (\SI{1.6}{m}), since the rocks already cover the loop.
 
 \section{Limits}

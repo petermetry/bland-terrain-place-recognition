@@ -2,6 +2,8 @@
 
 A rover that drives back along its own track sees the same ground from the other side, and image-based loop closure fails. This project compares three ways of recognising a place on simulated drives over bland, volcanic-looking terrain. The idea that works is to match the pattern of rocks in small local elevation maps.
 
+![Driving the track and closing the loop](figures/drive.gif)
+
 ![Example](figures/example.png)
 
 ## Results
@@ -17,6 +19,10 @@ Eight test drives of 232 m, with a small loop driven twice and the way back on t
 
 ![Results](figures/results.png)
 
+The same place, matched by image features and by rocks. In the opposite direction not one of the 14 similar features is right, while 23 rocks agree:
+
+![Matches](figures/matches.png)
+
 Details in [`report/report.pdf`](report/report.pdf).
 
 ## Run it
@@ -26,6 +32,8 @@ pip install -r requirements.txt      # a C compiler is needed for the renderer
 cd src
 python run.py       # renders 13 drives, runs all recognisers and the pose graph; about an hour on two cores
 python figures.py   # needs results/example.pkl, which run.py writes
+python explain.py   # matches.png
+python animate.py   # drive.gif; needs ffmpeg and results/cache, which run.py writes
 ```
 
 | file | purpose |
