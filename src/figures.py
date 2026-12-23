@@ -44,7 +44,15 @@ for a, i, t in (
     a.set_title(t)
     noaxis(a)
 rc = RockConstellation()
-best = max((c for c in X["CL"]["rock constellation"] if c[4] and c[5] == 2), key=lambda c: c[2])
+# a correct match between the way back and the way out, seen from the opposite direction
+best = max(
+    (
+        c
+        for c in X["CL"]["rock constellation"]
+        if c[4] and part[c[0]] == 2 and part[c[1]] == 0 and abs(c[3][2]) > 2
+    ),
+    key=lambda c: c[2],
+)
 im = {min(m[2] for m in [v]): k for k, v in X["maps"].items()}
 key = lambda q: next(k for k, v in X["maps"].items() if v[2] == q and k > 14)
 ka, kb = key(best[0]), key(best[1])
